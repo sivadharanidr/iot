@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroSmart 2026 | Gemini 3</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+
+  <script type="importmap">
+    { "imports": { "@google/generative-ai": "https://esm.run/@google/generative-ai" } }
+  </script>
+
+  <style>
+    :root {
+      --primary-color: #00c853;
+      --glass-bg: rgba(0, 0, 0, 0.95);
+      --glass-border: 1px solid rgba(255, 255, 255, 0.15);
+      --text-main: #ffffff;
+      --text-muted: #cccccc;
+    }
+
+    body {
+      margin: 0; padding: 0; font-family: 'Poppins', sans-serif;
+      background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1501004318641-b39e6451bec6?q=80&w=1073&auto=format&fit=crop') no-repeat center center fixed;
+      background-size: cover; color: var(--text-main); font-size: 14px;
+    }
+
+    .taskbar, .sidebar, .card, .weather-card, .plant-modal, .chatbot, .profile-dropdown {
+      background-color: var(--glass-bg); backdrop-filter: blur(15px); border: var(--glass-border);
+    }
+
+    .taskbar {
+      display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 1.5rem;
+      position: sticky; top: 0; z-index: 6000; border-bottom: var(--glass-border); height: 60px;
+    }
+    .menu-toggle { font-size: 1.5rem; cursor: pointer; color: var(--primary-color); }
+    
+    .plant-doc-btn {
+      background: linear-gradient(45deg, #00c853, #64dd17); color: #000; padding: 8px 16px;
+      border-radius: 20px; font-weight: 700; cursor: pointer; border: none; display: flex; align-items: center; gap: 8px;
+    }
+
+    .profile-wrap { position: relative; display: flex; align-items: center; }
+    .profile-icon { width: 35px; height: 35px; cursor: pointer; border-radius: 50%; border: 2px solid var(--primary-color); }
+    .profile-dropdown {
+      position: absolute; top: 50px; right: 0; width: 220px; padding: 15px; border-radius: 12px;
+      display: none; flex-direction: column; gap: 10px; z-index: 7000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .profile-dropdown.show { display: flex; }
+
+    .sidebar { position: fixed; top: 61px; left: 0; width: 240px; height: calc(100% - 61px); padding: 1rem; display: none; flex-direction: column; z-index: 5999; border-right: var(--glass-border); }
+    .sidebar.active { display: flex; }
+    .sidebar button {
+      background: transparent; border: none; color: var(--text-muted); font-size: 1rem;
+      text-align: left; margin: 5px 0; padding: 12px 15px; cursor: pointer; width: 100%; border-radius: 8px;
+    }
+    .sidebar button:hover { background-color: rgba(0, 200, 83, 0.2); color: var(--primary-color); }
+
+    .content { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .stat-card { padding: 20px; border-radius: 12px; border-left: 5px solid var(--primary-color); background: rgba(0,0,0,0.5); }
+    .stat-card .value { font-size: 1.6rem; font-weight: bold; }
+
+    /* VALVE UI */
+    .valve-control-card { text-align: center; padding: 40px; }
+    .valve-btn { padding: 15px 40px; font-size: 1.2rem; border-radius: 30px; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; margin: 10px; }
+    .v-on { background: var(--primary-color); color: black; }
+    .v-off { background: #ff5252; color: white; }
+
+    /* CHART CUSTOMIZATION */
+    canvas { background: rgba(0,0,0,0.4); border-radius: 10px; padding: 10px; margin-top: 10px; }
+
+    /* ================= WEATHER CSS (STRICTLY PRESERVED) ================= */
+    .weather-card{
+      padding:18px;border-radius:20px;color:#fff;max-width:400px;margin:auto;
+      background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);
+      border:1px solid rgba(255,255,255,0.15);
+    }
+    .top{display:flex;justify-content:space-between;align-items:center}
+    .title{font-size:18px;font-weight:700}
+    .tiny-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);
+    color:#fff;padding:6px 12px;border-radius:10px;cursor:pointer}
+
+    .dropdown-btn{
+      margin:12px 0;padding:12px;border-radius:14px;
+      background:rgba(255,255,255,0.07);cursor:pointer;
+      display:flex;justify-content:space-between
+    }
+    .dropdown-popup{
+      position:absolute;left:18px;right:18px;
+      background:#0f1622;border-radius:16px;padding:12px;display:none;z-index:9
+    }
+    .dropdown-popup.show{display:block}
+    .city-search{width:100%;padding:10px;border-radius:10px;border:none}
+    .city-item{padding:10px;border-radius:10px;cursor:pointer}
+    .city-item:hover{background:rgba(255,255,255,0.1)}
+
+    .hero{
+      display:flex;gap:12px;padding:12px;border-radius:16px;
+      background:rgba(0,0,0,0.25);margin:10px 0
+    }
+    .icon-wrap{font-size:30px}
+    .temp-value{font-size:34px;font-weight:700}
+    .badge{padding:6px 10px;border-radius:999px;font-size:12px}
+
+    .weather-row{
+      display:flex;justify-content:space-between;
+      padding:8px 0;border-bottom:1px dashed rgba(255,255,255,0.2)
+    }
+    .alert{display:none;margin-top:10px;padding:10px;border-radius:14px}
+    .alert.show{display:block}
+    .alert.rain{background:rgba(40,120,220,0.2)}
+    .alert.heat{background:rgba(255,80,80,0.2)}
+    .alert.wind{background:rgba(255,190,80,0.2)}
+    .weather-note{text-align:center;font-size:12px;opacity:.8}
+
+    /* ===== UI POLISH (CSS ONLY) ===== */
+    .weather-card:hover{transform:translateY(-3px)}
+    .title{text-shadow:0 0 12px rgba(0,200,83,.45)}
+    .temp-value{text-shadow:0 0 14px rgba(0,230,118,.45)}
+    .badge{box-shadow:0 0 12px rgba(255,255,255,.2)}
+    .weather-row:hover{background:rgba(255,255,255,0.05)}
+    .alert.show{box-shadow:0 0 20px rgba(255,255,255,.12)}
+
+    /* AI MODALS (UPDATED ONLY SIZE - STRICT) */
+    .plant-modal { 
+      position: fixed; 
+      top: 50%; 
+      left: 50%; 
+      transform: translate(-50%, -50%); 
+      width: 95%; 
+      max-width: 900px; 
+      height: 85vh;
+      overflow-y: auto;
+      padding: 25px; 
+      border-radius: 20px; 
+      z-index: 7000; 
+      display: none; 
+      box-shadow: 0 20px 50px rgba(0,0,0,0.9); 
+      text-align: center; 
+    }
+    .plant-modal.show { display: block; }
+    .plant-preview { width: 100%; border-radius: 10px; margin-top: 15px; display: none; }
+
+    .chatbot { position: fixed; bottom: 90px; right: 20px; width: 340px; height: 500px; z-index: 8000; display: none; flex-direction: column; }
+    .chatbot.active { display: flex; }
+    .chat-header { background: var(--primary-color); padding: 15px; color: black; font-weight: bold; border-radius: 12px 12px 0 0; display:flex; justify-content:space-between; }
+    .chat-body { flex: 1; padding: 15px; overflow-y: auto; background: rgba(0,0,0,0.4); }
+    .chat-footer { padding: 12px; background: rgba(0,0,0,0.6); display: flex; gap: 8px; border-radius: 0 0 12px 12px; align-items:center; }
+    .chat-input { flex: 1; padding: 10px; border-radius: 20px; border: 1px solid #555; background: rgba(255,255,255,0.1); color: white; }
+    .chatbot-button { position: fixed; bottom: 25px; right: 25px; background: var(--primary-color); width: 60px; height: 60px; border-radius: 50%; border: none; font-size: 30px; cursor: pointer; z-index: 8001; }
+
+    /* TYPING DOTS */
+    .typing-dots {
+      display:flex; gap:6px; margin-top:8px;
+      align-items:center;
+    }
+    .typing-dots span {
+      width:8px; height:8px; border-radius:50%;
+      background:#00c853;
+      animation: blink 1.2s infinite;
+    }
+    .typing-dots span:nth-child(2){animation-delay:.2s;}
+    .typing-dots span:nth-child(3){animation-delay:.4s;}
+    @keyframes blink {
+      0%{opacity:.2;}
+      50%{opacity:1;}
+      100%{opacity:.2;}
+    }
+
+    /* HISTORY LOGS TABLE */
+    .history-card {
+      margin-top:20px;
+      padding:20px;
+      border-radius:12px;
+      background:rgba(0,0,0,0.55);
+      border-left:5px solid var(--primary-color);
+      overflow-x:auto;
+    }
+    table {
+      width:100%;
+      border-collapse:collapse;
+      font-size:13px;
+    }
+    th, td {
+      border-bottom:1px solid rgba(255,255,255,0.1);
+      padding:10px;
+      text-align:left;
+    }
+    th {
+      color:#00e676;
+      font-weight:700;
+    }
+    tr:hover {
+      background:rgba(255,255,255,0.05);
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="taskbar">
+    <div style="display:flex; align-items:center;">
+      <div class="menu-toggle" onclick="window.toggleSidebar()">☰</div>
+      <h1 class="app-title" data-key="title_main">AgroSmart</h1>
+      <button class="plant-doc-btn" onclick="window.openPlantModal()" style="margin-left:15px;">📷 <span data-key="btn_plant_doc">Plant Doctor</span></button>
+    </div>
+
+    <div style="display:flex; align-items:center;">
+      <span id="liveClock" style="font-weight:bold; color:#00e676; margin-right:15px;">--:--</span>
+
+      <div class="profile-wrap">
+          <img src="https://cdn-icons-png.flaticon.com/512/847/847969.png" class="profile-icon" onclick="window.toggleProfile()">
+          <div class="profile-dropdown" id="profileDropdown">
+              <b style="color:var(--primary-color);" data-key="profile_user">Farmer User</b>
+              <hr style="border:0; border-top:1px solid #444;">
+              <label style="font-size:11px; color:var(--text-muted);" data-key="lang_label">Language:</label>
+              <div id="langContainer"></div>
+              <button class="tiny-btn" style="width:100%; margin-top:10px;" data-key="logout_btn">Logout</button>
+          </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar" id="sidebar">
+    <button onclick="window.navigateTo('home')" data-key="home">🏠 Home</button>
+    <button onclick="window.navigateTo('fields')" data-key="fields">🌱 Fields</button>
+    <button onclick="window.navigateTo('valve_page')" data-key="valve_stat">🚰 Water Valve</button>
+    <button onclick="window.navigateTo('history_page')" data-key="history_logs">📜 History Logs</button>
+  </div>
+
+  <div class="content">
+
+    <div id="home" class="page">
+      <div class="dashboard-grid">
+        <div class="stat-card"><h3 data-key="status_soil">Soil Moisture</h3><div class="value" id="soilVal">--</div></div>
+        <div class="stat-card"><h3 data-key="smoke">Smoke</h3><div class="value" id="smokeVal">--</div></div>
+        <div class="stat-card"><h3 data-key="valve_stat">Valve Status</h3><div class="value" id="valveText" style="color:var(--primary-color)">CLOSED</div></div>
+      </div>
+
+      <!-- ================= WEATHER CARD HTML (STRICTLY PRESERVED) ================= -->
+      <div class="weather-card" id="weatherCard">
+        <div class="top">
+          <div class="title" data-key="weather_title">🌿 AgroSmart Weather</div>
+          <button class="tiny-btn" id="refreshBtn" data-key="refresh_btn">↻ Refresh</button>
+        </div>
+
+        <div class="dropdown-btn" id="dropdownBtn">
+          <span id="selectedCityText" data-key="select_city">Select City</span>
+          <span class="dropdown-arrow">▼</span>
+        </div>
+
+        <div class="dropdown-popup" id="dropdownPopup">
+          <input type="text" id="citySearch" class="city-search" data-key="search_city" placeholder="Search city..." />
+          <div class="city-list" id="cityList"></div>
+        </div>
+
+        <div class="hero">
+          <div class="icon-wrap" id="wIcon">⛅</div>
+          <div class="temp-wrap">
+            <div class="temp-value" id="wTempMain">--°C</div>
+            <div class="temp-sub" id="wCityLine" data-key="select_city_sub">Select a city</div>
+          </div>
+          <div class="badge" id="wBadge" data-key="weather_normal">NORMAL</div>
+        </div>
+
+        <div class="rows">
+          <div class="weather-row"><span data-key="humidity">💧 Humidity</span><b id="wHumidity">--</b></div>
+          <div class="weather-row"><span data-key="wind">🌬 Wind</span><b id="wWind">--</b></div>
+          <div class="weather-row"><span data-key="clouds">☁ Clouds</span><b id="wClouds">--</b></div>
+          <div class="weather-row"><span data-key="pressure">🧭 Pressure</span><b id="wPressure">--</b></div>
+        </div>
+
+        <div class="alert rain" id="alertRain">
+          <div class="alert-title" data-key="rain_alert_title">🌧 RAIN ALERT</div>
+          <div class="alert-msg" data-key="rain_alert_msg">Rain detected. Close the valve if needed.</div>
+        </div>
+
+        <div class="alert heat" id="alertHeat">
+          <div class="alert-title" data-key="heat_alert_title">🔥 HEAT ALERT</div>
+          <div class="alert-msg" data-key="heat_alert_msg">High temperature. Water plants carefully.</div>
+        </div>
+
+        <div class="alert wind" id="alertWind">
+          <div class="alert-title" data-key="wind_alert_title">🌬 WIND ALERT</div>
+          <div class="alert-msg" data-key="wind_alert_msg">Strong wind. Secure sprinklers.</div>
+        </div>
+
+        <div class="weather-note" data-key="weather_note">Tip: Weather updates every 10 minutes.</div>
+      </div>
+
+    </div>
+
+    <div id="valve_page" class="page" style="display:none;">
+        <div class="stat-card valve-control-card">
+            <h2 data-key="valve_stat">Water Valve Control</h2>
+            <div id="bigValveStatus" style="font-size:3rem; margin:20px 0; font-weight:bold;">CLOSED</div>
+            <button class="valve-btn v-on" onclick="window.setValve('OPEN')" data-key="open_valve">OPEN VALVE</button>
+            <button class="valve-btn v-off" onclick="window.setValve('CLOSED')" data-key="close_valve">CLOSE VALVE</button>
+        </div>
+    </div>
+
+    <div id="fields" class="page" style="display:none;">
+      <div class="stat-card">
+        <h2 data-key="fields">Analytics (Dark)</h2>
+        <canvas id="soilChart" height="120"></canvas>
+        <canvas id="smokeChart" height="120"></canvas>
+      </div>
+    </div>
+
+    <!-- HISTORY PAGE (SEPARATE) -->
+    <div id="history_page" class="page" style="display:none;">
+      <div class="history-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 style="margin:0;" data-key="history_logs">History Logs</h2>
+          <button class="tiny-btn" onclick="window.downloadCSV()" data-key="download_csv">⬇ Download CSV</button>
+        </div>
+
+        <table style="margin-top:15px;">
+          <thead>
+            <tr>
+              <th data-key="log_time">Timestamp</th>
+              <th data-key="log_soil">Soil</th>
+              <th data-key="log_smoke">Smoke</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr><td colspan="3" style="opacity:0.7;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="plantModal" class="plant-modal">
+    <div onclick="window.closePlantModal()" style="position:absolute; right:20px; cursor:pointer; font-size: 24px;">×</div>
+    <h2 style="color:var(--primary-color);" data-key="plant_title">Gemini 3 Plant Doctor</h2>
+    <input type="file" id="camIn" accept="image/*" style="display:none" onchange="window.handlePlant(this)">
+    <button class="plant-doc-btn" onclick="document.getElementById('camIn').click()" style="margin:20px auto;" data-key="plant_upload">Upload / Snap Photo</button>
+    <img id="plantPreview" class="plant-preview">
+    <div id="plantLoader" style="display:none; color:var(--primary-color); margin:15px;" data-key="plant_loader">⏳ Connecting to Gemini 3...</div>
+    <div id="plantResult" style="text-align:left; margin-top:15px;"></div>
+  </div>
+
+  <div class="chatbot" id="chatbot">
+    <div class="chat-header"><span data-key="chat_title">🤖 AgroBot (Gemini 3)</span><span onclick="window.toggleChat()" style="cursor:pointer;">▼</span></div>
+
+    <div class="chat-body" id="chatBody">
+      <div id="typingAnim" style="display:none; color:#00c853;">
+        <span data-key="typing">Typing</span>
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-footer">
+        <input type="text" class="chat-input" id="chatInput" data-key="chat_placeholder" placeholder="Ask Gemini 3..." onkeydown="window.handleChat(event)">
+        <button onclick="window.startVoice()" class="tiny-btn">🎤</button>
+        <button onclick="window.speakLastReply()" class="tiny-btn">🔊</button>
+    </div>
+  </div>
+
+  <button class="chatbot-button" onclick="window.toggleChat()">💬</button>
+
+  <script type="module">
+    import { GoogleGenerativeAI } from "@google/generative-ai";
+
+    // ================== GEMINI AI (TAKEN FROM YOUR GIVEN AI PART) ==================
+    const GEMINI_KEY = "AIzaSyBi_HB8ByVDotcs7EbDnhhaT1HI9n9tPcw";
+    const genAI = new GoogleGenerativeAI(GEMINI_KEY);
+
+    async function generateSafe(prompt, imagePart = null) {
+      const models = [
+        "gemini-3-flash-preview",
+        "gemini-3-pro-preview",
+        "gemini-2.5-flash",
+        "gemini-1.5-flash-latest"
+      ];
+
+      for (const m of models) {
+        try {
+          console.log(`Trying model: ${m}`);
+          const currentModel = genAI.getGenerativeModel({ model: m });
+          const args = imagePart ? [prompt, imagePart] : [prompt];
+          const res = await currentModel.generateContent(args);
+          return res.response.text();
+        } catch (e) {
+          console.error(`Error with ${m}:`, e.message);
+        }
+      }
+      return "⚠️ Critical AI Error: All models failed. Check API key billing.";
+    }
+
+    // ================== API URLS ==================
+    const API_BASE = "http://10.191.21.124/api";
+    const URL_LATEST = API_BASE + "/get_latest_data.php";
+    const URL_MOTOR_STATUS = API_BASE + "/get_motor_command.php";
+    const URL_MOTOR_ON = API_BASE + "/motor.php?cmd=ON";
+    const URL_MOTOR_OFF = API_BASE + "/motor.php?cmd=OFF";
+    const URL_HISTORY = API_BASE + "/get_history.php";
+
+    // ================== TRANSLATIONS ==================
+    let currentLang = "en";
+    let lastBotText = "";
+
+    const translations = {
+      en: {
+        title_main:"AgroSmart",
+        btn_plant_doc:"Plant Doctor",
+        status_soil:"Soil Moisture",
+        smoke:"Smoke",
+        valve_stat:"Water Valve",
+        home:"Home",
+        fields:"Fields",
+        open_valve:"OPEN VALVE",
+        close_valve:"CLOSE VALVE",
+        profile_user:"Farmer User",
+        lang_label:"Language:",
+        logout_btn:"Logout",
+
+        weather_title:"🌿 AgroSmart Weather",
+        refresh_btn:"↻ Refresh",
+        select_city:"Select City",
+        search_city:"Search city...",
+        select_city_sub:"Select a city",
+        weather_normal:"NORMAL",
+        humidity:"💧 Humidity",
+        wind:"🌬 Wind",
+        clouds:"☁ Clouds",
+        pressure:"🧭 Pressure",
+        rain_alert_title:"🌧 RAIN ALERT",
+        rain_alert_msg:"Rain detected. Close the valve if needed.",
+        heat_alert_title:"🔥 HEAT ALERT",
+        heat_alert_msg:"High temperature. Water plants carefully.",
+        wind_alert_title:"🌬 WIND ALERT",
+        wind_alert_msg:"Strong wind. Secure sprinklers.",
+        weather_note:"Tip: Weather updates every 10 minutes.",
+
+        plant_title:"Gemini 3 Plant Doctor",
+        plant_upload:"Upload / Snap Photo",
+        plant_loader:"⏳ Connecting to Gemini 3...",
+
+        chat_title:"🤖 AgroBot (Gemini 3)",
+        chat_placeholder:"Ask Gemini 3...",
+        typing:"Typing",
+
+        history_logs:"History Logs",
+        download_csv:"⬇ Download CSV",
+        log_time:"Timestamp",
+        log_soil:"Soil",
+        log_smoke:"Smoke"
+      },
+
+      ta: {
+        title_main:"அக்ரோஸ்மார்ட்",
+        btn_plant_doc:"தாவர மருத்துவர்",
+        status_soil:"மண் ஈரம்",
+        smoke:"புகை",
+        valve_stat:"தண்ணீர் வால்வு",
+        home:"முகப்பு",
+        fields:"நிலங்கள்",
+        open_valve:"வால்வை திற",
+        close_valve:"வால்வை மூடு",
+        profile_user:"விவசாயி",
+        lang_label:"மொழி:",
+        logout_btn:"வெளியேறு",
+
+        weather_title:"🌿 அக்ரோஸ்மார்ட் வானிலை",
+        refresh_btn:"↻ புதுப்பி",
+        select_city:"நகரத்தை தேர்வு செய்",
+        search_city:"நகரத்தை தேடு...",
+        select_city_sub:"நகரத்தை தேர்வு செய்யவும்",
+        weather_normal:"சாதாரணம்",
+        humidity:"💧 ஈரப்பதம்",
+        wind:"🌬 காற்று",
+        clouds:"☁ மேகங்கள்",
+        pressure:"🧭 அழுத்தம்",
+        rain_alert_title:"🌧 மழை எச்சரிக்கை",
+        rain_alert_msg:"மழை உள்ளது. தேவையெனில் வால்வை மூடவும்.",
+        heat_alert_title:"🔥 வெப்ப எச்சரிக்கை",
+        heat_alert_msg:"அதிக வெப்பம். கவனமாக நீர் ஊற்றவும்.",
+        wind_alert_title:"🌬 காற்று எச்சரிக்கை",
+        wind_alert_msg:"அதிக காற்று. ஸ்பிரிங்க்ளரை பாதுகாப்பாக வைக்கவும்.",
+        weather_note:"குறிப்பு: வானிலை 10 நிமிடத்திற்கு ஒருமுறை புதுப்பிக்கப்படும்.",
+
+        plant_title:"ஜெமினி 3 தாவர மருத்துவர்",
+        plant_upload:"புகைப்படம் பதிவேற்று / எடு",
+        plant_loader:"⏳ ஜெமினியுடன் இணைக்கிறது...",
+
+        chat_title:"🤖 அக்ரோபோட் (ஜெமினி 3)",
+        chat_placeholder:"ஜெமினி 3-க்கு கேளுங்கள்...",
+        typing:"டைப்பிங்",
+
+        history_logs:"வரலாறு பதிவுகள்",
+        download_csv:"⬇ CSV பதிவிறக்கம்",
+        log_time:"நேரம்",
+        log_soil:"மண்",
+        log_smoke:"புகை"
+      },
+
+      hi: {
+        title_main:"एग्रोस्मार्ट",
+        btn_plant_doc:"पौधा डॉक्टर",
+        status_soil:"मिट्टी की नमी",
+        smoke:"धुआं",
+        valve_stat:"पानी वाल्व",
+        home:"होम",
+        fields:"खेत",
+        open_valve:"वाल्व खोलें",
+        close_valve:"वाल्व बंद करें",
+        profile_user:"किसान",
+        lang_label:"भाषा:",
+        logout_btn:"लॉगआउट",
+
+        weather_title:"🌿 एग्रोस्मार्ट मौसम",
+        refresh_btn:"↻ रिफ्रेश",
+        select_city:"शहर चुनें",
+        search_city:"शहर खोजें...",
+        select_city_sub:"एक शहर चुनें",
+        weather_normal:"सामान्य",
+        humidity:"💧 नमी",
+        wind:"🌬 हवा",
+        clouds:"☁ बादल",
+        pressure:"🧭 दबाव",
+        rain_alert_title:"🌧 बारिश अलर्ट",
+        rain_alert_msg:"बारिश हो रही है। जरूरत हो तो वाल्व बंद करें।",
+        heat_alert_title:"🔥 गर्मी अलर्ट",
+        heat_alert_msg:"अधिक तापमान। सावधानी से पानी दें।",
+        wind_alert_title:"🌬 हवा अलर्ट",
+        wind_alert_msg:"तेज हवा। स्प्रिंकलर सुरक्षित रखें।",
+        weather_note:"टिप: मौसम हर 10 मिनट में अपडेट होता है।",
+
+        plant_title:"जेमिनी 3 पौधा डॉक्टर",
+        plant_upload:"फोटो अपलोड करें / लें",
+        plant_loader:"⏳ जेमिनी से कनेक्ट हो रहा है...",
+
+        chat_title:"🤖 एग्रोबॉट (जेमिनी 3)",
+        chat_placeholder:"जेमिनी 3 से पूछें...",
+        typing:"टाइप कर रहा है",
+
+        history_logs:"इतिहास लॉग",
+        download_csv:"⬇ CSV डाउनलोड",
+        log_time:"समय",
+        log_soil:"मिट्टी",
+        log_smoke:"धुआं"
+      },
+
+      te: {
+        title_main:"అగ్రోస్మార్ట్",
+        btn_plant_doc:"ప్లాంట్ డాక్టర్",
+        status_soil:"మట్టి తేమ",
+        smoke:"పొగ",
+        valve_stat:"నీటి వాల్వ్",
+        home:"హోమ్",
+        fields:"పొలాలు",
+        open_valve:"వాల్వ్ తెరువు",
+        close_valve:"వాల్వ్ మూసివేయి",
+        profile_user:"రైతు",
+        lang_label:"భాష:",
+        logout_btn:"లాగౌట్",
+
+        weather_title:"🌿 అగ్రోస్మార్ట్ వాతావరణం",
+        refresh_btn:"↻ రిఫ్రెష్",
+        select_city:"నగరం ఎంచుకోండి",
+        search_city:"నగరం వెతకండి...",
+        select_city_sub:"నగరం ఎంచుకోండి",
+        weather_normal:"సాధారణం",
+        humidity:"💧 తేమ",
+        wind:"🌬 గాలి",
+        clouds:"☁ మేఘాలు",
+        pressure:"🧭 ఒత్తిడి",
+        rain_alert_title:"🌧 వర్ష హెచ్చరిక",
+        rain_alert_msg:"వర్షం ఉంది. అవసరమైతే వాల్వ్ మూసివేయండి.",
+        heat_alert_title:"🔥 వేడి హెచ్చరిక",
+        heat_alert_msg:"ఎక్కువ ఉష్ణోగ్రత. జాగ్రత్తగా నీరు పోయండి.",
+        wind_alert_title:"🌬 గాలి హెచ్చరిక",
+        wind_alert_msg:"బలమైన గాలి. స్ప్రింక్లర్ భద్రపరచండి.",
+        weather_note:"టిప్: వాతావరణం ప్రతి 10 నిమిషాలకు అప్‌డేట్ అవుతుంది.",
+
+        plant_title:"జెమిని 3 ప్లాంట్ డాక్టర్",
+        plant_upload:"ఫోటో అప్లోడ్ / తీయండి",
+        plant_loader:"⏳ జెమినితో కనెక్ట్ అవుతోంది...",
+
+        chat_title:"🤖 అగ్రోబాట్ (జెమిని 3)",
+        chat_placeholder:"జెమిని 3 ను అడగండి...",
+        typing:"టైపింగ్",
+
+        history_logs:"చరిత్ర లాగ్స్",
+        download_csv:"⬇ CSV డౌన్‌లోడ్",
+        log_time:"సమయం",
+        log_soil:"మట్టి",
+        log_smoke:"పొగ"
+      },
+
+      kn: {
+        title_main:"ಆಗ್ರೋಸ್ಮಾರ್ಟ್",
+        btn_plant_doc:"ಸಸ್ಯ ವೈದ್ಯ",
+        status_soil:"ಮಣ್ಣಿನ ತೇವಾಂಶ",
+        smoke:"ಹೊಗೆ",
+        valve_stat:"ನೀರಿನ ವಾಲ್ವ್",
+        home:"ಮುಖಪುಟ",
+        fields:"ಕ್ಷೇತ್ರಗಳು",
+        open_valve:"ವಾಲ್ವ್ ತೆರೆಯಿರಿ",
+        close_valve:"ವಾಲ್ವ್ ಮುಚ್ಚಿರಿ",
+        profile_user:"ರೈತ",
+        lang_label:"ಭಾಷೆ:",
+        logout_btn:"ಲಾಗೌಟ್",
+
+        weather_title:"🌿 ಆಗ್ರೋಸ್ಮಾರ್ಟ್ ಹವಾಮಾನ",
+        refresh_btn:"↻ ರಿಫ್ರೆಶ್",
+        select_city:"ನಗರ ಆಯ್ಕೆಮಾಡಿ",
+        search_city:"ನಗರ ಹುಡುಕಿ...",
+        select_city_sub:"ನಗರ ಆಯ್ಕೆಮಾಡಿ",
+        weather_normal:"ಸಾಮಾನ್ಯ",
+        humidity:"💧 ತೇವಾಂಶ",
+        wind:"🌬 ಗಾಳಿ",
+        clouds:"☁ ಮೋಡಗಳು",
+        pressure:"🧭 ಒತ್ತಡ",
+        rain_alert_title:"🌧 ಮಳೆ ಎಚ್ಚರಿಕೆ",
+        rain_alert_msg:"ಮಳೆ ಬರುತ್ತಿದೆ. ಬೇಕಾದರೆ ವಾಲ್ವ್ ಮುಚ್ಚಿ.",
+        heat_alert_title:"🔥 ಬಿಸಿಲು ಎಚ್ಚರಿಕೆ",
+        heat_alert_msg:"ಹೆಚ್ಚು ತಾಪಮಾನ. ಜಾಗ್ರತೆಯಿಂದ ನೀರು ಹಾಕಿ.",
+        wind_alert_title:"🌬 ಗಾಳಿ ಎಚ್ಚರಿಕೆ",
+        wind_alert_msg:"ಬಲವಾದ ಗಾಳಿ. ಸ್ಪ್ರಿಂಕ್ಲರ್ ಸುರಕ್ಷಿತಗೊಳಿಸಿ.",
+        weather_note:"ಟಿಪ್: ಹವಾಮಾನ ಪ್ರತಿ 10 ನಿಮಿಷಗಳಿಗೆ ಅಪ್ಡೇಟ್ ಆಗುತ್ತದೆ.",
+
+        plant_title:"ಜೆಮಿನಿ 3 ಸಸ್ಯ ವೈದ್ಯ",
+        plant_upload:"ಫೋಟೋ ಅಪ್‌ಲೋಡ್ / ತೆಗೆದುಕೊಳ್ಳಿ",
+        plant_loader:"⏳ ಜೆಮಿನಿಗೆ ಸಂಪರ್ಕಿಸುತ್ತಿದೆ...",
+
+        chat_title:"🤖 ಆಗ್ರೋಬಾಟ್ (ಜೆಮಿನಿ 3)",
+        chat_placeholder:"ಜೆಮಿನಿ 3 ಅನ್ನು ಕೇಳಿ...",
+        typing:"ಟೈಪಿಂಗ್",
+
+        history_logs:"ಇತಿಹಾಸ ದಾಖಲೆಗಳು",
+        download_csv:"⬇ CSV ಡೌನ್‌ಲೋಡ್",
+        log_time:"ಸಮಯ",
+        log_soil:"ಮಣ್ಣು",
+        log_smoke:"ಹೊಗೆ"
+      },
+
+      ml: {
+        title_main:"അഗ്രോസ്മാർട്ട്",
+        btn_plant_doc:"പ്ലാന്റ് ഡോക്ടർ",
+        status_soil:"മണ്ണിലെ ഈർപ്പം",
+        smoke:"പുക",
+        valve_stat:"വാട്ടർ വാൽവ്",
+        home:"ഹോം",
+        fields:"വയലുകൾ",
+        open_valve:"വാൽവ് തുറക്കുക",
+        close_valve:"വാൽവ് അടയ്ക്കുക",
+        profile_user:"കർഷകൻ",
+        lang_label:"ഭാഷ:",
+        logout_btn:"ലോഗൗട്ട്",
+
+        weather_title:"🌿 അഗ്രോസ്മാർട്ട് കാലാവസ്ഥ",
+        refresh_btn:"↻ റിഫ്രെഷ്",
+        select_city:"നഗരം തിരഞ്ഞെടുക്കുക",
+        search_city:"നഗരം തിരയുക...",
+        select_city_sub:"നഗരം തിരഞ്ഞെടുക്കുക",
+        weather_normal:"സാധാരണ",
+        humidity:"💧 ഈർപ്പം",
+        wind:"🌬 കാറ്റ്",
+        clouds:"☁ മേഘങ്ങൾ",
+        pressure:"🧭 മർദ്ദം",
+        rain_alert_title:"🌧 മഴ മുന്നറിയിപ്പ്",
+        rain_alert_msg:"മഴയുണ്ട്. ആവശ്യമെങ്കിൽ വാൽവ് അടയ്ക്കുക.",
+        heat_alert_title:"🔥 ചൂട് മുന്നറിയിപ്പ്",
+        heat_alert_msg:"കൂടുതൽ ചൂട്. ശ്രദ്ധയോടെ വെള്ളം കൊടുക്കുക.",
+        wind_alert_title:"🌬 കാറ്റ് മുന്നറിയിപ്പ്",
+        wind_alert_msg:"ശക്തമായ കാറ്റ്. സ്പ്രിങ്ക്ലർ സുരക്ഷിതമാക്കുക.",
+        weather_note:"ടിപ്പ്: കാലാവസ്ഥ ഓരോ 10 മിനിറ്റിലും അപ്ഡേറ്റ് ചെയ്യും.",
+
+        plant_title:"ജെമിനി 3 പ്ലാന്റ് ഡോക്ടർ",
+        plant_upload:"ഫോട്ടോ അപ്‌ലോഡ് / എടുക്കുക",
+        plant_loader:"⏳ ജെമിനിയുമായി കണക്റ്റ് ചെയ്യുന്നു...",
+
+        chat_title:"🤖 അഗ്രോബോട്ട് (ജെമിനി 3)",
+        chat_placeholder:"ജെമിനി 3-നോട് ചോദിക്കുക...",
+        typing:"ടൈപ്പിംഗ്",
+
+        history_logs:"ചരിത്ര ലോഗുകൾ",
+        download_csv:"⬇ CSV ഡൗൺലോഡ്",
+        log_time:"സമയം",
+        log_soil:"മണ്ണ്",
+        log_smoke:"പുക"
+      },
+
+      or: {
+        title_main:"ଏଗ୍ରୋସ୍ମାର୍ଟ",
+        btn_plant_doc:"ଉଦ୍ଭିଦ ଡାକ୍ତର",
+        status_soil:"ମାଟି ଓଦା",
+        smoke:"ଧୂଆଁ",
+        valve_stat:"ପାଣି ଭାଲ୍ଭ",
+        home:"ହୋମ",
+        fields:"କ୍ଷେତ",
+        open_valve:"ଭାଲ୍ଭ ଖୋଲନ୍ତୁ",
+        close_valve:"ଭାଲ୍ଭ ବନ୍ଦ କରନ୍ତୁ",
+        profile_user:"କୃଷକ",
+        lang_label:"ଭାଷା:",
+        logout_btn:"ଲଗଆଉଟ",
+
+        weather_title:"🌿 ଏଗ୍ରୋସ୍ମାର୍ଟ ପାଣିପାଗ",
+        refresh_btn:"↻ ରିଫ୍ରେଶ୍",
+        select_city:"ସହର ବାଛନ୍ତୁ",
+        search_city:"ସହର ଖୋଜନ୍ତୁ...",
+        select_city_sub:"ସହର ବାଛନ୍ତୁ",
+        weather_normal:"ସାଧାରଣ",
+        humidity:"💧 ଆର୍ଦ୍ରତା",
+        wind:"🌬 ପବନ",
+        clouds:"☁ ମେଘ",
+        pressure:"🧭 ଚାପ",
+        rain_alert_title:"🌧 ବର୍ଷା ସତର୍କତା",
+        rain_alert_msg:"ବର୍ଷା ହେଉଛି। ଆବଶ୍ୟକ ହେଲେ ଭାଲ୍ଭ ବନ୍ଦ କରନ୍ତୁ।",
+        heat_alert_title:"🔥 ତାପ ସତର୍କତା",
+        heat_alert_msg:"ଅଧିକ ତାପମାତ୍ରା। ସାବଧାନରେ ପାଣି ଦିଅନ୍ତୁ।",
+        wind_alert_title:"🌬 ପବନ ସତର୍କତା",
+        wind_alert_msg:"ତୀବ୍ର ପବନ। ସ୍ପ୍ରିଙ୍କଲର ସୁରକ୍ଷିତ କରନ୍ତୁ।",
+        weather_note:"ଟିପ୍: ପାଣିପାଗ ପ୍ରତି 10 ମିନିଟ୍ରେ ଅପଡେଟ୍ ହୁଏ।",
+
+        plant_title:"ଜେମିନି 3 ଉଦ୍ଭିଦ ଡାକ୍ତର",
+        plant_upload:"ଫଟୋ ଅପଲୋଡ୍ / ନିଅନ୍ତୁ",
+        plant_loader:"⏳ ଜେମିନି ସହିତ ଯୋଗାଯୋଗ କରୁଛି...",
+
+        chat_title:"🤖 ଏଗ୍ରୋବଟ୍ (ଜେମିନି 3)",
+        chat_placeholder:"ଜେମିନି 3 କୁ ପଚାରନ୍ତୁ...",
+        typing:"ଟାଇପିଂ",
+
+        history_logs:"ଇତିହାସ ଲଗ୍",
+        download_csv:"⬇ CSV ଡାଉନଲୋଡ୍",
+        log_time:"ସମୟ",
+        log_soil:"ମାଟି",
+        log_smoke:"ଧୂଆଁ"
+      }
+    };
+
+    function applyTranslations() {
+      const t = translations[currentLang] || translations.en;
+
+      document.querySelectorAll("[data-key]").forEach(el => {
+        const key = el.getAttribute("data-key");
+        if (t[key]) {
+          if (el.tagName === "INPUT") {
+            el.placeholder = t[key];
+          } else {
+            el.innerText = t[key];
+          }
+        }
+      });
+    }
+
+    // UI LOGIC
+    window.toggleProfile = () => document.getElementById('profileDropdown').classList.toggle('show');
+    window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('active');
+    window.toggleChat = () => document.getElementById('chatbot').classList.toggle('active');
+    window.openPlantModal = () => document.getElementById('plantModal').classList.add('show');
+    window.closePlantModal = () => document.getElementById('plantModal').classList.remove('show');
+
+    window.navigateTo = (id) => {
+        document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+        window.toggleSidebar();
+    };
+
+    function showTyping(show){
+      document.getElementById("typingAnim").style.display = show ? "block" : "none";
+    }
+
+    // LANGUAGE SELECT
+    const sel = document.createElement('select');
+    sel.style = "width:100%; background:#222; color:white; border:1px solid #444; padding:5px; border-radius:5px;";
+    Object.keys(translations).forEach(l => {
+        const opt = document.createElement('option'); opt.value = l; opt.innerText = l.toUpperCase();
+        sel.appendChild(opt);
+    });
+
+    sel.onchange = (e) => {
+      currentLang = e.target.value;
+      applyTranslations();
+      renderCities();
+    };
+
+    document.getElementById('langContainer').appendChild(sel);
+
+    // ================== VALVE CONTROL ==================
+    async function fetchValveStatus() {
+      try {
+        const res = await fetch(URL_MOTOR_STATUS);
+        const data = await res.json();
+
+        const state = (data.status === "ON") ? "OPEN" : "CLOSED";
+
+        document.getElementById("valveText").innerText = state;
+        document.getElementById("bigValveStatus").innerText = state;
+
+        document.getElementById("bigValveStatus").style.color = state === "OPEN" ? "#00c853" : "#ff5252";
+        document.getElementById("valveText").style.color = state === "OPEN" ? "#00c853" : "#ff5252";
+
+      } catch (err) {
+        console.error("Valve Status API error:", err);
+      }
+    }
+
+    window.setValve = async (state) => {
+      try {
+        if(state === "OPEN") {
+          await fetch(URL_MOTOR_ON);
+        } else {
+          await fetch(URL_MOTOR_OFF);
+        }
+
+        // update both pages immediately
+        document.getElementById("valveText").innerText = state;
+        document.getElementById("bigValveStatus").innerText = state;
+
+        document.getElementById("bigValveStatus").style.color = state === "OPEN" ? "#00c853" : "#ff5252";
+        document.getElementById("valveText").style.color = state === "OPEN" ? "#00c853" : "#ff5252";
+
+        // verify real status
+        setTimeout(fetchValveStatus, 1000);
+
+      } catch (err) {
+        console.error("Valve API error:", err);
+      }
+    };
+
+    // ================== CHARTS ==================
+    const ctxSoil = document.getElementById('soilChart').getContext('2d');
+    const sChart = new Chart(ctxSoil, {
+        type: 'line',
+        plugins: [ChartDataLabels],
+        data: { labels: [], datasets: [{ label: 'Soil', data: [], borderColor: '#00c853', tension: 0.3 }] },
+        options: { plugins: { datalabels: { color: '#fff', align: 'top' } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    const ctxSmoke = document.getElementById('smokeChart').getContext('2d');
+    const smChart = new Chart(ctxSmoke, {
+        type: 'bar',
+        plugins: [ChartDataLabels],
+        data: { labels: [], datasets: [{ label: 'Smoke', data: [], backgroundColor: '#ff5252' }] },
+        options: { plugins: { datalabels: { color: '#fff', anchor: 'end' } } }
+    });
+
+    // ================== LIVE SENSOR DATA ==================
+    async function fetchLatestData() {
+      try {
+        const res = await fetch(URL_LATEST);
+        const data = await res.json();
+
+        document.getElementById("soilVal").innerText = data.soil;
+        document.getElementById("smokeVal").innerText = data.smoke;
+
+      } catch (err) {
+        console.error("Latest Data API error:", err);
+      }
+    }
+
+    // ================== HISTORY FETCH (GRAPH + TABLE) ==================
+    let historyCache = [];
+
+    async function fetchHistoryData() {
+      try {
+        const res = await fetch(URL_HISTORY);
+        const history = await res.json();
+
+        historyCache = history;
+
+        sChart.data.labels = [];
+        sChart.data.datasets[0].data = [];
+        smChart.data.labels = [];
+        smChart.data.datasets[0].data = [];
+
+        const body = document.getElementById("historyTableBody");
+        body.innerHTML = "";
+
+        history.reverse().forEach(row => {
+          const time = row.timestamp || "--";
+          const soil = row.soil ?? "--";
+          const smoke = row.smoke ?? "--";
+
+          sChart.data.labels.push(time);
+          sChart.data.datasets[0].data.push(soil);
+
+          smChart.data.labels.push(time);
+          smChart.data.datasets[0].data.push(smoke);
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${time}</td>
+            <td>${soil}</td>
+            <td>${smoke}</td>
+          `;
+          body.appendChild(tr);
+        });
+
+        sChart.update();
+        smChart.update();
+
+      } catch (err) {
+        console.error("History API error:", err);
+      }
+    }
+
+    // CSV DOWNLOAD
+    window.downloadCSV = () => {
+      if(!historyCache || historyCache.length === 0) {
+        alert("No data to download!");
+        return;
+      }
+
+      let csv = "timestamp,soil,smoke\n";
+      historyCache.forEach(row => {
+        csv += `${row.timestamp},${row.soil},${row.smoke}\n`;
+      });
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "agrosmart_history.csv";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    };
+
+    // ================== CHATBOT (VOICE + SPEAKER + TRANSLATION) ==================
+    window.speakLastReply = () => {
+      if(!lastBotText) return;
+      const speech = new SpeechSynthesisUtterance(lastBotText);
+
+      if(currentLang === "ta") speech.lang = "ta-IN";
+      else if(currentLang === "hi") speech.lang = "hi-IN";
+      else if(currentLang === "te") speech.lang = "te-IN";
+      else if(currentLang === "kn") speech.lang = "kn-IN";
+      else if(currentLang === "ml") speech.lang = "ml-IN";
+      else if(currentLang === "or") speech.lang = "or-IN";
+      else speech.lang = "en-IN";
+
+      window.speechSynthesis.speak(speech);
+    };
+
+    window.startVoice = () => {
+      if (!("webkitSpeechRecognition" in window)) {
+        alert("Speech recognition not supported in this browser!");
+        return;
+      }
+
+      const recognition = new webkitSpeechRecognition();
+
+      if(currentLang === "ta") recognition.lang = "ta-IN";
+      else if(currentLang === "hi") recognition.lang = "hi-IN";
+      else if(currentLang === "te") recognition.lang = "te-IN";
+      else if(currentLang === "kn") recognition.lang = "kn-IN";
+      else if(currentLang === "ml") recognition.lang = "ml-IN";
+      else if(currentLang === "or") recognition.lang = "or-IN";
+      else recognition.lang = "en-IN";
+
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        document.getElementById("chatInput").value = text;
+      };
+
+      recognition.start();
+    };
+
+    window.handleChat = async (e) => {
+      if(e.key === "Enter") {
+        const input = document.getElementById("chatInput");
+        const box = document.getElementById("chatBody");
+        const msg = input.value;
+        if(!msg) return;
+
+        box.innerHTML += `<p style="color:#00c853; text-align:right;">${msg}</p>`;
+        input.value = "";
+
+        showTyping(true);
+
+        let reply = await generateSafe(msg);
+
+        if(currentLang !== "en") {
+          reply = await generateSafe("Translate this into "+currentLang+" language:\n\n" + reply);
+        }
+
+        showTyping(false);
+
+        lastBotText = reply;
+
+        box.innerHTML += `<div>${marked.parse(reply)}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }
+    };
+
+    // ================== PLANT DOCTOR TRANSLATION ==================
+    window.handlePlant = async (input) => {
+      const file = input.files[0];
+      if(!file) return;
+
+      const prev = document.getElementById("plantPreview");
+      prev.src = URL.createObjectURL(file);
+      prev.style.display = "block";
+
+      document.getElementById("plantLoader").style.display = "block";
+
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+
+      reader.onloadend = async () => {
+        const base64 = reader.result.split(",")[1];
+        const imagePart = { inlineData: { data: base64, mimeType: file.type } };
+
+        let text = await generateSafe("Diagnose this plant disease and provide a cure. Be concise.", imagePart);
+
+        if(currentLang !== "en") {
+          text = await generateSafe("Translate this into "+currentLang+" language:\n\n" + text);
+        }
+
+        document.getElementById("plantLoader").style.display = "none";
+        document.getElementById("plantResult").innerHTML = marked.parse(text);
+      };
+    };
+
+    // ================= WEATHER JS (STRICTLY PRESERVED) =================
+    const WEATHER_KEY = "db0a99922d282ad0b02272aa7878c61a";
+
+    const cities = [
+      "Chennai","Coimbatore","Madurai","Trichy","Salem","Tirunelveli",
+      "Bangalore","Hyderabad","Mumbai","Delhi","Kolkata","Pune",
+      "Ahmedabad","Jaipur","Lucknow","Kochi","Trivandrum","Vijayawada",
+      "Visakhapatnam","Guntur","Warangal","Mysore","Mangalore"
+    ];
+
+    const cityList=document.getElementById("cityList");
+    const dropdownBtn=document.getElementById("dropdownBtn");
+    const dropdownPopup=document.getElementById("dropdownPopup");
+    const citySearch=document.getElementById("citySearch");
+
+    dropdownBtn.onclick=()=>dropdownPopup.classList.toggle("show");
+
+    function renderCities(f=""){
+      cityList.innerHTML="";
+      cities.filter(c=>c.toLowerCase().includes(f.toLowerCase()))
+        .forEach(city=>{
+          const d=document.createElement("div");
+          d.className="city-item";d.innerText=city;
+          d.onclick=()=>{selectedCityText.innerText=city;loadWeather(city);dropdownPopup.classList.remove("show")};
+          cityList.appendChild(d);
+        });
+    }
+    citySearch.onkeyup=e=>renderCities(e.target.value);
+
+    async function loadWeather(city){
+      const r=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city},IN&appid=${WEATHER_KEY}&units=metric`);
+      const d=await r.json();
+
+      wTempMain.innerText=Math.round(d.main.temp)+"°C";
+      wCityLine.innerText=d.name;
+      wHumidity.innerText=d.main.humidity+"%";
+      wWind.innerText=Math.round(d.wind.speed)+" m/s";
+      wClouds.innerText=d.clouds.all+"%";
+      wPressure.innerText=d.main.pressure+" hPa";
+
+      const w=d.weather[0].main.toLowerCase();
+      wIcon.innerText=w.includes("rain")?"🌧":w.includes("cloud")?"☁":w.includes("clear")?"☀":"⛅";
+
+      alertRain.classList.toggle("show",w.includes("rain"));
+      alertHeat.classList.toggle("show",d.main.temp>=35);
+      alertWind.classList.toggle("show",d.wind.speed>=10);
+    }
+
+    document.getElementById("refreshBtn").onclick = () => {
+      const city = document.getElementById("selectedCityText").innerText;
+      loadWeather(city === (translations[currentLang]?.select_city || "Select City") ? "Chennai" : city);
+    };
+
+    renderCities();loadWeather("Chennai");
+
+    // ================== AUTO REFRESH ==================
+    applyTranslations();
+
+    fetchLatestData();
+    fetchValveStatus();
+    fetchHistoryData();
+
+    setInterval(fetchLatestData, 5000);
+    setInterval(fetchValveStatus, 5000);
+    setInterval(fetchHistoryData, 15000);
+
+    setInterval(() => {
+      document.getElementById("liveClock").innerText = new Date().toLocaleTimeString();
+    }, 1000);
+
+  </script>
+
+</body>
+</html>
